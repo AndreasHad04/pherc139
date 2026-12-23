@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PHerc. 139 unrolled</title>
-<meta name="description" content="A whole Herculaneum scroll unrolled by computer from its CT scan: 108 turns, a strip of 8 m, with ink. Zoom in and click for the place in the scan.">
-<meta property="og:title" content="PHerc. 139 unrolled, all 108 turns">
-<meta property="og:description" content="A strip of 8 m of carbonised papyrus from Herculaneum, unrolled from its CT scan without hand annotation. Zoom in, turn the ink on and off, click for scan coordinates.">
+<title>PHerc. 139, a first automatic unrolling</title>
+<meta name="description" content="A Herculaneum scroll unrolled by computer from its CT scan, first pass: 108 turns, a strip of 8 m, with ink. About a quarter of the papyrus is still missing.">
+<meta property="og:title" content="PHerc. 139, a first automatic unrolling">
+<meta property="og:description" content="108 turns of a closed Herculaneum scroll with ink, laid flat by computer. A first pass: a quarter of the papyrus is missing and sheets still jump in places. Zoom in, click for scan coordinates.">
 <meta property="og:image" content="https://andreashad04.github.io/pherc139/cover.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -18,7 +18,7 @@
 <body>
 <header>
   <h1>PHerc. 139</h1>
-  <p id="sub">one scroll, unrolled from its scan</p>
+  <p id="sub">first automatic pass, not finished</p>
   <form id="tools" autocomplete="off">
     <label title="How strongly the ink map is laid over the papyrus">Ink <input id="ink" type="range" min="0" max="100" value="85"></label>
     <label><input id="scan" type="checkbox" checked> Papyrus</label>
@@ -40,13 +40,13 @@
   <div>
     <button id="about-close" aria-label="Close">Close</button>
     <h2>What you see</h2>
-    <p>PHerc. 139 is a carbonised papyrus scroll from Herculaneum, still rolled up. This is its X-ray scan, unrolled by computer. The outermost turn is on the left, the core on the right, so the text runs the way it was read. The strip is 8.25 m long and about 18 cm tall.</p>
+    <p>PHerc. 139 is a carbonised papyrus scroll from Herculaneum, still rolled up. This is its X-ray scan, unrolled by computer. It is a first pass and not finished: about a quarter of the papyrus is missing, and in places a turn jumps onto the next sheet. The outermost turn is on the left, the core on the right, so the text runs the way it was read. The strip is 8.25 m long and about 18 cm tall.</p>
     <p>Every sheet was found and numbered automatically. Nobody traced a surface or marked a point by hand. The dark letters are the output of the public Studio ink model, laid over the scan. They are a machine's guess at where the ink is and nobody has edited them.</p>
     <h2>Using it</h2>
     <p>Scroll or pinch to zoom, drag to move, arrow keys go from turn to turn. Click anywhere for the place in the scan and a link to that exact view. Type a turn number or a scan coordinate (z y x) to jump there.</p>
     <p>Blue shows what the 37 published wraps cover today.</p>
     <h2>How far to trust it</h2>
-    <p>Where sheets are crushed together a turn can slip onto its neighbour. Stretched places were cut out, those are the thin gaps. About a quarter of the papyrus is not on the strip yet.</p>
+    <p>Where sheets are crushed together a turn can slip onto its neighbour, and there are places where it does. The jumps we know of are listed on GitHub. Stretched places were cut out, those are the thin gaps. Look at the spot in the scan before you build on it.</p>
     <p id="links"><a href="https://github.com/AndreasHad04/pherc139-unrolled">Meshes, method and numbers on GitHub</a></p>
     <p class="small">Scan: Vesuvius Challenge and EduceLab. Winding model v3: Vesuvius Challenge team. Studio ink model: Priyank Aranke. Zoom: OpenSeadragon.</p>
   </div>
