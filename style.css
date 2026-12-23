@@ -10,7 +10,8 @@ header h1 { font: 600 21px/1 Georgia, "Times New Roman", serif; margin: 0; white
 header p { flex: 1; margin: 2px 0 0; color: var(--dim); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 button, #card, #where { background: rgba(20, 18, 15, .9); color: var(--fg); border: 1px solid var(--line); border-radius: 6px; }
 button { font: inherit; font-size: 14px; padding: 4px 11px; cursor: pointer; }
-button:hover { border-color: var(--dim); }
+button:hover, #film:hover { border-color: var(--dim); }
+#film { color: var(--fg); text-decoration: none; font-size: 14px; padding: 4px 11px; border: 1px solid var(--line); border-radius: 6px; }
 #tools { display: flex; align-items: center; gap: 7px 17px; font-size: 14px; margin: 0; }
 #tools label { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
 #pub + .wide { margin-left: -3px; }
@@ -54,6 +55,7 @@ a { color: var(--blue); }
   #tools input[type=text] { width: 96px; }
   #tools label { gap: 4px; }
   #about-open { position: absolute; right: 10px; top: 8px; }
+  #film { position: absolute; right: 78px; top: 8px; }
   #step, #where { display: none; }
   #view { inset: 88px 0 48px 0; }
   #strip { height: 48px; }
