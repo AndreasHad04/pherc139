@@ -194,7 +194,7 @@
   $('about-open').onclick = () => { $('about').hidden = false }
   $('about-close').onclick = () => { $('about').hidden = true }
   $('about').onclick = e => { if (e.target === $('about')) $('about').hidden = true }
-  $('sub').textContent = `a closed scroll, all ${turns.length} turns of it, unrolled from its scan`
+  $('sub').textContent = `first automatic pass, not finished: ${turns.length} turns`
 
   const h = new URLSearchParams(location.hash.slice(1))
   if (h.has('ink')) { $('ink').value = h.get('ink'); layers() }
