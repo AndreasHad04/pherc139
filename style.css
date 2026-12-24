@@ -46,7 +46,7 @@ a { color: var(--blue); }
   header p { display: none; }
   #tools { margin-left: auto; }
 }
-@media (max-width: 800px) {
+@media (max-width: 1000px) {
   header { height: 88px; flex-wrap: wrap; gap: 0 12px; align-content: center; padding: 0 10px; }
   header h1 { font-size: 18px; width: 100%; }
   #tools { margin: 0; width: 100%; gap: 6px 14px; font-size: 13px; }
@@ -62,4 +62,19 @@ a { color: var(--blue); }
   #strip { height: 48px; }
   #ruler { bottom: 58px; left: 10px; }
   #card { left: 8px; right: 8px; bottom: 58px; max-width: none; }
+}
+#tools label[hidden] { display: none; }
+@media (max-width: 1000px) {
+  #tools { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; min-height: 34px; }
+}
+@media (max-width: 480px) {
+  #tools { gap: 6px 10px; font-size: 12.5px; }
+  #tools input[type=range] { width: 46px; }
+  #tools input[type=text] { width: 62px; }
+}
+@media (min-width: 1001px) and (max-width: 1360px) {
+  header { height: 88px; flex-wrap: wrap; gap: 0 16px; align-content: center; }
+  #tools { width: 100%; margin: 5px 0 0; gap: 7px 12px; }
+  #tools input[type=text] { flex: 0 1 150px; min-width: 70px; }
+  #view { inset: 88px 0 74px 0; }
 }

@@ -17,7 +17,6 @@
   const add = o => new Promise((ok, no) => viewer.addTiledImage({ ...o, success: e => ok(e.item), error: no }))
   const scan = await add({ tileSource: dzi('scan') })
   const ink = await add({ tileSource: dzi('ink'), compositeOperation: 'multiply', opacity: 0.85 })
-  const blue = []
 
   const toView = (x, y) => scan.imageToViewportCoordinates(x, y)
   const toImage = p => scan.viewportToImageCoordinates(p)
@@ -166,14 +165,22 @@
   }
   $('ink').addEventListener('input', layers)
   $('scan').addEventListener('change', layers)
-  $('pub').addEventListener('change', async () => {
-    if (!blue.length) {
-      for (let i = 0; i < W.parts; i++) {
-        const w = Math.min(W.part, W.width - i * W.part)
-        blue.push(await new Promise(ok => viewer.addSimpleImage({ url: `published/${i}.png`, x: i * W.part / W.scale / P.width, y: 0, width: w / W.scale / P.width, success: e => ok(e.item), error: () => ok(null) })))
+  const covers = {}
+  const cover = async (box, dir, C) => {
+    if (!covers[dir]) {
+      covers[dir] = []
+      for (let i = 0; i < C.parts; i++) {
+        const w = Math.min(C.part, C.width - i * C.part)
+        covers[dir].push(await new Promise(ok => viewer.addSimpleImage({ url: `${dir}/${i}.png`, x: i * C.part / C.scale / P.width, y: 0, width: w / C.scale / P.width, success: e => ok(e.item), error: () => ok(null) })))
       }
     }
-    blue.forEach(b => b && b.setOpacity($('pub').checked ? 1 : 0))
+    covers[dir].forEach(b => b && b.setOpacity($(box).checked ? 1 : 0))
+  }
+  $('pub').addEventListener('change', () => cover('pub', 'published', W))
+  fetch('doubt.json').then(r => r.ok ? r.json() : null).catch(() => null).then(C => {
+    if (!C) return
+    $('doubt').parentElement.hidden = false
+    $('doubt').addEventListener('change', () => cover('doubt', 'doubt', C))
   })
 
   const walk = by => {
