@@ -1,6 +1,6 @@
 /* the strip, its layers, and the way back from a place on it to the scan */
 (async function () {
-  const START = [131900, 60, 8900, 4700]                // the opening view: left, top, width, height on the strip
+  const START = [159340, -190, 9200, 5330]                // the opening view: left, top, width, height on the strip
   const REPO = 'https://github.com/AndreasHad04/pherc139-unrolled'
   const $ = id => document.getElementById(id)
   const [P, W] = await Promise.all(['turns.json', 'published.json'].map(f => fetch(f).then(r => r.json())))
@@ -133,7 +133,7 @@
         if (d < best.d) best = { d, v, i: Math.floor(k / 3 / n), j: k / 3 % n, p: [c[k], c[k + 1], c[k + 2]] }
       }
     }
-    if (!best.v) return note('No sheet at that height')
+    if (!best.v) return turn ? toPoint(z, y, x, zoom) : note('No sheet at that height')
     const f = { v: best.v, p: best.p, x: best.v.x + best.j * pxNode, y: best.v.y + best.i * pxNode }
     const c = await coords(f.v.t), x0 = f.x, y0 = f.y
     for (let a = -8; a <= 8; a++) {                    // between the kept nodes
@@ -143,6 +143,7 @@
         if (d < best.d) Object.assign(f, { p: q, x: x0 + b * pxNode / 8, y: y0 + a * pxNode / 8 }), best.d = d
       }
     }
+    if (turn && best.d > 144) return toPoint(z, y, x, zoom)   // a link from version 1.0 carries the old number of the turn, the place counts
     viewer.viewport.zoomTo(zoom || scan.imageToViewportZoom(1), null, true)
     viewer.viewport.panTo(toView(f.x, f.y), true)
     show(f)
@@ -180,7 +181,10 @@
   fetch('doubt.json').then(r => r.ok ? r.json() : null).catch(() => null).then(C => {
     if (!C) return
     $('doubt').parentElement.hidden = false
-    $('doubt').addEventListener('change', () => cover('doubt', 'doubt', C))
+    $('doubt').addEventListener('change', () => {
+      $('key').hidden = !$('doubt').checked
+      cover('doubt', 'doubt', C)
+    })
   })
 
   const walk = by => {
@@ -201,7 +205,7 @@
   $('about-open').onclick = () => { $('about').hidden = false }
   $('about-close').onclick = () => { $('about').hidden = true }
   $('about').onclick = e => { if (e.target === $('about')) $('about').hidden = true }
-  $('sub').textContent = `first automatic pass, not finished: ${turns.length} turns`
+  $('sub').textContent = `first automatic pass, not finished: 15 % of the papyrus missing, ${turns.length} turns, version 1.1`
 
   const h = new URLSearchParams(location.hash.slice(1))
   if (h.has('ink')) { $('ink').value = h.get('ink'); layers() }
@@ -212,7 +216,8 @@
     v.goHome(true)
     setTimeout(() => {
       s.forEach(q => { q.animationTime = 3.2 })
-      v.fitBounds(scan.imageToViewportRectangle(w[0], w[1], w[2], w[3]))
+      const k = Math.min(w[2], w[3] * v.getAspectRatio())      // on a narrow screen less of the length, so that the height fills it
+      v.fitBounds(scan.imageToViewportRectangle(w[0] + (w[2] - k) / 2, w[1], k, w[3]))
       setTimeout(() => s.forEach(q => { q.animationTime = 0.6 }), 3300)
     }, 1300)
   }

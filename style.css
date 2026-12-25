@@ -78,3 +78,28 @@ a { color: var(--blue); }
   #tools input[type=text] { flex: 0 1 150px; min-width: 70px; }
   #view { inset: 88px 0 74px 0; }
 }
+#key { position: absolute; left: 18px; top: 100px; padding: 4px 11px; border-radius: 5px; background: rgba(20, 18, 15, .88); font-size: 13px; pointer-events: none; }
+#key[hidden] { display: none; }
+#key i { display: inline-block; width: 11px; height: 11px; border-radius: 2px; margin: 0 5px 0 9px; }
+#key i:first-child { margin-left: 0; }
+#key .v { background: #8250c8; }
+#key .y { background: #f0c81e; }
+#key .o { background: #ff6e14; }
+@media (min-width: 1481px) { #key { top: 64px; } }
+@media (max-width: 1120px) { header p { display: block; } }
+@media (max-width: 1000px) {
+  header { height: 102px; }
+  header p { order: 9; flex: none; width: 100%; margin: 2px 0 0; font-size: 11.5px; }
+  #view { inset: 102px 0 48px 0; }
+  #key { top: 112px; }
+}
+@media (max-width: 480px) {
+  #tools { gap: 6px 7px; }
+  #tools input[type=range] { width: 40px; }
+  #tools input[type=text] { width: 50px; padding: 3px 4px; }
+  #key { left: 10px; }
+  header h1 { font-size: 16px; }
+  #about-open, #film, .also { top: 7px; padding: 3px 8px; font-size: 12.5px; }
+  #film { right: 66px; }
+  .also { right: 111px; }
+}
