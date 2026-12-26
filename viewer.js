@@ -6,6 +6,7 @@
   const [P, W] = await Promise.all(['turns.json', 'published.json'].map(f => fetch(f).then(r => r.json())))
   const pxNode = P.step / P.shrink                     // picture pixels between two kept nodes
   const turns = Object.entries(P.turns).map(([t, v]) => ({ t: +t, ...v, W: v.w * 16 / P.shrink, H: v.h * 16 / P.shrink })).sort((a, b) => b.t - a.t)
+  const shown = [...turns].sort((a, b) => a.t % 2 - b.t % 2)                    // where torn edges overlap the strip shows the even turn
   const byNumber = Object.fromEntries(turns.map(v => [v.t, v]))
 
   const dzi = name => ({ Image: { xmlns: 'http://schemas.microsoft.com/deepzoom/2008', Url: name + '_files/', Format: 'jpg', Overlap: '0', TileSize: String(P.tile), Size: { Width: String(P.width), Height: String(P.height) } } })
@@ -59,7 +60,7 @@
   }
 
   async function find(x, y) {
-    for (const v of turns) {
+    for (const v of shown) {
       if (x < v.x || x > v.x + v.W || y < v.y || y > v.y + v.H) continue
       const p = place(v, await coords(v.t), x, y)
       if (p) return { v, p, x, y }
