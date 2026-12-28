@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>VOLUTA PHerc. 139, a first automatic unrolling</title>
-<meta name="description" content="A Herculaneum scroll unrolled by computer from its CT scan, first pass: 118 turns, a strip of 9.6 m, with ink. Not finished, 15 % of the papyrus is missing and sheets still jump in places.">
-<meta property="og:title" content="VOLUTA PHerc. 139, a first automatic unrolling">
-<meta property="og:description" content="118 turns of a closed Herculaneum scroll with ink, laid flat by computer. A first pass, not finished: 15 % of the papyrus is missing and sheets still jump in places. Zoom in, click for scan coordinates.">
+<title>VOLUTA PHerc. 139, unrolled, a first pass</title>
+<meta name="description" content="A Herculaneum scroll unrolled from its CT scan, first pass: 118 turns, a strip of 9.6 m, with ink. Not finished, 15 % of the papyrus is missing and sheets still jump in places.">
+<meta property="og:title" content="VOLUTA PHerc. 139, unrolled, a first pass">
+<meta property="og:description" content="118 turns of a closed Herculaneum scroll with ink, laid flat. A first pass, not finished: 15 % of the papyrus is missing and sheets still jump in places. Zoom in, click for scan coordinates.">
 <meta property="og:image" content="https://andreashad04.github.io/pherc139/cover.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -18,7 +18,7 @@
 <body>
 <header>
   <h1>VOLUTA PHerc. 139</h1>
-  <p id="sub">first automatic pass, not finished: 15 % of the papyrus missing, 118 turns, version 1.1</p>
+  <p id="sub">first pass, not finished: 15 % of the papyrus missing, 118 turns, version 1.1</p>
   <form id="tools" autocomplete="off">
     <label title="How strongly the ink map is laid over the papyrus">Ink <input id="ink" type="range" min="0" max="100" value="85"></label>
     <label><input id="scan" type="checkbox" checked> Papyrus</label>
@@ -42,8 +42,8 @@
   <div>
     <button id="about-close" aria-label="Close">Close</button>
     <h2>What you see</h2>
-    <p>PHerc. 139 is a carbonised papyrus scroll from Herculaneum, still rolled up. A voluta is one turn of a rolled papyrus. This is the X-ray scan of the scroll, unrolled by computer. It is a first pass and not finished: 15 % of the papyrus is missing, 8 % of the surface runs over holes, and in places a turn jumps onto the next sheet. The outermost turn is on the left, the core on the right, so the text runs the way it was read. The strip is 9.6 m long with the gaps of the torn outer turns and about 18 cm tall.</p>
-    <p>Every sheet was found and numbered automatically. Nobody traced a surface or set a seed. The only thing set by hand is the centre line of the scroll, a file of the Vesuvius Challenge. The dark letters are the output of the public Studio ink model, laid over the scan. They are a machine's guess at where the ink is and nobody has edited them.</p>
+    <p>PHerc. 139 is a carbonised papyrus scroll from Herculaneum, still rolled up. A voluta is one turn of a rolled papyrus. This is the X-ray scan of the scroll, unrolled. It is a first pass and not finished: 15 % of the papyrus is missing, 8 % of the surface runs over holes, and in places a turn jumps onto the next sheet. The outermost turn is on the left, the core on the right, so the text runs the way it was read. The strip is 9.6 m long with the gaps of the torn outer turns and about 18 cm tall.</p>
+    <p>The centre line of the scroll is a file of the Vesuvius Challenge. <a href="https://github.com/AndreasHad04/voluta/blob/main/METHOD.md">How I unrolled it</a>. The dark letters are the output of the public Studio ink model, laid over the scan. They are a machine's guess at where the ink is and nobody has edited them.</p>
     <h2>Using it</h2>
     <p>Scroll or pinch to zoom, drag to move, arrow keys go from turn to turn. Click anywhere for the place in the scan and a link to that exact view. Type a turn number or a scan coordinate (z y x, x y z is understood too) to jump there.</p>
     <p>Blue shows what the 37 published wraps cover today. "Doubtful places" has three colours. Violet: the turn runs on over a hole where no sheet was found (8 % of the area). Yellow: stretched (2 %). Orange: the number of the turn is in doubt (10 %).</p>
@@ -55,6 +55,6 @@
   </div>
 </section>
 <script src="openseadragon.min.js"></script>
-<script src="viewer.js?v=281228"></script>
+<script src="viewer.js?v=291228"></script>
 </body>
 </html>

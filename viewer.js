@@ -376,7 +376,7 @@
   $('about-open').onclick = () => { $('about').hidden = false }
   $('about-close').onclick = () => { $('about').hidden = true }
   $('about').onclick = e => { if (e.target === $('about')) $('about').hidden = true }
-  $('sub').textContent = `first automatic pass, not finished: 15 % of the papyrus missing, ${turns.length} turns, version 1.1`
+  $('sub').textContent = `first pass, not finished: 15 % of the papyrus missing, ${turns.length} turns, version 1.1`
 
   const h = new URLSearchParams(location.hash.slice(1))
   if (h.has('ink')) { $('ink').value = h.get('ink'); layers() }
