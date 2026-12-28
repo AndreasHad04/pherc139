@@ -103,3 +103,11 @@ a { color: var(--blue); }
   #film { right: 66px; }
   .also { right: 111px; }
 }
+@media (max-width: 480px) {
+  header { height: 134px; }
+  #tools { flex-wrap: wrap; overflow: visible; }
+  #tools label:last-of-type { flex: 1 0 100%; }
+  #tools input[type=text] { width: 100%; font-size: 14px; padding: 4px 8px; }
+  #view { inset: 134px 0 48px 0; }
+  #key { top: 144px; }
+}
