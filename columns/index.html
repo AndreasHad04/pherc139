@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PHerc. 139, column after column</title>
+<meta name="description" content="A closed Herculaneum scroll from end to end, column after column in the order it was read. Not finished.">
+<meta property="og:title" content="PHerc. 139, column after column">
+<meta property="og:description" content="A closed Herculaneum scroll that I unrolled from end to end. Every column of writing as a page, with the ink over the papyrus. Not finished.">
+<meta property="og:image" content="https://andreashad04.github.io/pherc139/columns/cover.jpg">
+<meta property="og:url" content="https://andreashad04.github.io/pherc139/columns/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="../style.css?v=2">
+<link rel="stylesheet" href="columns.css?v=1">
+</head>
+<body class="pages">
+<header>
+  <h1>VOLUTA PHerc. 139</h1>
+  <p id="sub">column after column, not finished</p>
+  <form id="tools" autocomplete="off">
+    <label title="How strongly the ink is laid over the papyrus">Ink <input id="ink" type="range" min="0" max="100" value="92"></label>
+    <label title="Without the tick only the ink"><input id="scan" type="checkbox" checked> Papyrus</label>
+    <span id="step"><button type="button" id="prev" title="The column before (left arrow)">&larr;</button><b id="now"></b><button type="button" id="next" title="The next column (right arrow)">&rarr;</button></span>
+    <a class="also" id="strip-link" href="../">On the strip</a>
+    <button type="button" id="about-open">About</button>
+  </form>
+</header>
+<div id="view"></div>
+<p id="facts"></p>
+<div id="card" hidden></div>
+<div id="ruler"><i></i><span></span></div>
+<nav id="pages" aria-label="Columns"></nav>
+<section id="about" hidden>
+  <div>
+    <button id="about-close" aria-label="Close">Close</button>
+    <h2>What you see</h2>
+    <p>PHerc. 139 from the outside to the core, one column of writing after the other, in the order it was read. The scroll is still closed. I unrolled it from its X-ray scan. The columns are my own count from the outside in, 127 of them, and stand about 7.3 cm apart.</p>
+    <p>A page goes from 5 mm before one column to 5 mm before the next. Where a column runs over the end of a turn, its two parts meet where they touch in the scan. Where nothing marks the edge of a column, the page says so, and torn pages stay in.</p>
+    <p>The dark strokes are the mean of three ink models, ink_canonical_2um of the Vesuvius Challenge on the 2.4 um scan of this scroll, Reader V3 and KALAMOS S on the 9.4 um scan. Nothing is painted in, only the contrast is set area by area, the plain maps follow in January 2027. Black is ink or a wide hole, cracks and small holes are grey.</p>
+    <h2>Using it</h2>
+    <p>Arrow keys or the row below go from column to column. Scroll or pinch to zoom. Take the ink away with the slider to see the scan alone. Click anywhere for the turn and the place in the scan.</p>
+    <h2>How far to trust it</h2>
+    <p>It's not finished. A sheet can still jump to its neighbour, mostly along the cracks, and then the lines don't go on. On some turns the ink is dark all over and hardly a letter can be made out.</p>
+    <p id="links"><a href="https://github.com/AndreasHad04/pherc139-unrolled">Meshes, ink and numbers on GitHub</a></p>
+    <p class="small">Scan: Vesuvius Challenge and EduceLab. Winding model v3: Vesuvius Challenge team. Ink models: Vesuvius Challenge team (ink_canonical_2um), Reader V3, KALAMOS S, which started from Studio by Priyank Aranke. Zoom: OpenSeadragon.</p>
+  </div>
+</section>
+<script src="../openseadragon.min.js"></script>
+<script src="columns.js?v=1"></script>
+</body>
+</html>

@@ -1,5 +1,5 @@
 The page itself (index.html, viewer.js, style.css) is under the MIT License, printed below.
-The pictures and coordinates (scan_files, ink_files, published, coords, cover.jpg) are under CC BY-NC 4.0
+The pictures and coordinates (scan_files, ink_files, published, doubt, coords, unroll, cover.jpg) are under CC BY-NC 4.0
 (https://creativecommons.org/licenses/by-nc/4.0/), because they come from the scans of the Vesuvius Challenge.
 OpenSeadragon has its own licence, see openseadragon-LICENSE.txt.
 

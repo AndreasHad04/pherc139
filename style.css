@@ -2,9 +2,7 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); font: 15px/1.5 -apple-system, "Segoe UI", Roboto, sans-serif; overflow: hidden; }
 #view { position: absolute; inset: 52px 0 74px 0; }
-#view canvas, #strip canvas { filter: sepia(.32) saturate(1.15); }
 body.white #view { background: #fff; }
-body.white #view canvas { filter: none; }
 header { position: absolute; inset: 0 0 auto 0; height: 52px; display: flex; align-items: center; gap: 16px; padding: 0 14px 0 18px; background: #14120f; border-bottom: 1px solid var(--line); }
 header h1 { font: 600 21px/1 Georgia, "Times New Roman", serif; margin: 0; white-space: nowrap; }
 header p { flex: 1; margin: 2px 0 0; color: var(--dim); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -33,9 +31,11 @@ button:hover, #film:hover, .also:hover { border-color: var(--dim); }
 #card div { margin: 3px 0; color: var(--dim); }
 #card button { margin: 6px 6px 0 0; }
 .turn { color: var(--dim); font: 13px Georgia, serif; padding: 0 0 3px 2px; pointer-events: none; }
+.col { border-left: 1px solid rgb(29 143 232 / .55); pointer-events: none; }
+.col span { position: absolute; left: 4px; bottom: 6px; padding: 1px 5px; font: 12px Georgia, serif; color: #cfe7fb; background: rgb(0 0 0 / .6); white-space: nowrap; }
 .pin { width: 24px; height: 24px; margin: -12px 0 0 -12px; border: 3px solid #1d8fe8; border-radius: 50%; box-shadow: 0 0 0 1px #000; pointer-events: none; }
 #about { position: absolute; inset: 0; background: rgba(0, 0, 0, .72); overflow: auto; }
-#about[hidden], #card[hidden] { display: none; }
+#about[hidden], #card[hidden], #tools label[hidden] { display: none; }
 #about > div { background: #14120f; border: 1px solid var(--line); border-radius: 8px; max-width: 640px; margin: 6vh auto; padding: 18px 28px 22px; }
 #about h2 { font: 600 19px Georgia, serif; margin: 18px 0 4px; }
 #about p { margin: 6px 0; }
@@ -46,7 +46,7 @@ a { color: var(--blue); }
   header p { display: none; }
   #tools { margin-left: auto; }
 }
-@media (max-width: 1000px) {
+@media (max-width: 800px) {
   header { height: 88px; flex-wrap: wrap; gap: 0 12px; align-content: center; padding: 0 10px; }
   header h1 { font-size: 18px; width: 100%; }
   #tools { margin: 0; width: 100%; gap: 6px 14px; font-size: 13px; }
@@ -57,57 +57,48 @@ a { color: var(--blue); }
   #about-open { position: absolute; right: 10px; top: 8px; }
   #film { position: absolute; right: 78px; top: 8px; }
   .also { position: absolute; right: 134px; top: 8px; }
+  #pages { right: 202px; }
   #step, #where { display: none; }
   #view { inset: 88px 0 48px 0; }
   #strip { height: 48px; }
   #ruler { bottom: 58px; left: 10px; }
   #card { left: 8px; right: 8px; bottom: 58px; max-width: none; }
 }
-#tools label[hidden] { display: none; }
-@media (max-width: 1000px) {
-  #tools { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; min-height: 34px; }
-}
 @media (max-width: 480px) {
-  #tools { gap: 6px 10px; font-size: 12.5px; }
-  #tools input[type=range] { width: 46px; }
-  #tools input[type=text] { width: 62px; }
+  #tools { gap: 6px 7px; font-size: 12.5px; }
+  #tools input[type=range] { width: 52px; }
+  #tools input[type=text] { width: 110px; padding: 3px 4px; }
+  #about-open, #film, .also { font-size: 13px; padding: 4px 8px; }
+  #about-open { right: 8px; }
+  #film { right: 64px; }
+  .also { right: 109px; }
+  #pages { right: 167px; }
 }
-@media (min-width: 1001px) and (max-width: 1360px) {
+@media (min-width: 801px) and (max-width: 1480px) {
   header { height: 88px; flex-wrap: wrap; gap: 0 16px; align-content: center; }
-  #tools { width: 100%; margin: 5px 0 0; gap: 7px 12px; }
-  #tools input[type=text] { flex: 0 1 150px; min-width: 70px; }
+  header p { display: block; flex: 1; padding-right: 285px; }
+  #tools { width: 100%; margin: 5px 0 0; gap: 7px 15px; }
+  #about-open { position: absolute; right: 14px; top: 9px; }
+  #film { position: absolute; right: 84px; top: 9px; }
+  .also { position: absolute; right: 143px; top: 9px; }
+  #pages { right: 213px; }
   #view { inset: 88px 0 74px 0; }
 }
-#key { position: absolute; left: 18px; top: 100px; padding: 4px 11px; border-radius: 5px; background: rgba(20, 18, 15, .88); font-size: 13px; pointer-events: none; }
+@media (max-width: 600px) {
+  body:not(.pages) header { height: 116px; }
+  body:not(.pages) #tools { flex-wrap: wrap; gap: 6px 11px; }
+  body:not(.pages) #view { inset: 116px 0 48px 0; }
+}
+@media (min-width: 801px) and (max-width: 960px) {
+  body:not(.pages) .wide { display: none; }
+}
+.band { padding: 1px 6px; font: 12px Georgia, serif; color: #d9c9a3; white-space: nowrap; pointer-events: none; }
+#key { position: absolute; left: 18px; top: 60px; padding: 4px 11px; border-radius: 5px; background: rgba(20, 18, 15, .88); font-size: 13px; pointer-events: none; }
 #key[hidden] { display: none; }
 #key i { display: inline-block; width: 11px; height: 11px; border-radius: 2px; margin: 0 5px 0 9px; }
 #key i:first-child { margin-left: 0; }
-#key .v { background: #8250c8; }
-#key .y { background: #f0c81e; }
 #key .o { background: #ff6e14; }
-@media (min-width: 1481px) { #key { top: 64px; } }
-@media (max-width: 1120px) { header p { display: block; } }
-@media (max-width: 1000px) {
-  header { height: 102px; }
-  header p { order: 9; flex: none; width: 100%; margin: 2px 0 0; font-size: 11.5px; }
-  #view { inset: 102px 0 48px 0; }
-  #key { top: 112px; }
-}
-@media (max-width: 480px) {
-  #tools { gap: 6px 7px; }
-  #tools input[type=range] { width: 40px; }
-  #tools input[type=text] { width: 50px; padding: 3px 4px; }
-  #key { left: 10px; }
-  header h1 { font-size: 16px; }
-  #about-open, #film, .also { top: 7px; padding: 3px 8px; font-size: 12.5px; }
-  #film { right: 66px; }
-  .also { right: 111px; }
-}
-@media (max-width: 480px) {
-  header { height: 134px; }
-  #tools { flex-wrap: wrap; overflow: visible; }
-  #tools label:last-of-type { flex: 1 0 100%; }
-  #tools input[type=text] { width: 100%; font-size: 14px; padding: 4px 8px; }
-  #view { inset: 134px 0 48px 0; }
-  #key { top: 144px; }
-}
+#key .r { background: #eb1e3c; }
+#key .v { background: #aa46ff; }
+@media (max-width: 800px) { #key { top: 96px; } }
+@media (max-width: 480px) { #key { left: 8px; right: 8px; font-size: 12px; } }

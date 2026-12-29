@@ -1,7 +1,6 @@
 /* the strip, its layers, and the way back from a place on it to the scan */
 (async function () {
-  const START = [159340, -190, 9200, 5330]                // the opening view: left, top, width, height on the strip
-  const REPO = 'https://github.com/AndreasHad04/pherc139-unrolled'
+  const REPO = 'https://github.com/AndreasHad04/pherc139-unrolled', SCROLL = 'PHerc0139'
   const $ = id => document.getElementById(id)
   const got = async (url, tries = 4) => {              // a file that did not come is asked for again
     for (let i = 1; ; i++) {
@@ -15,9 +14,11 @@
       }
     }
   }
-  const [P, W] = await Promise.all(['turns.json', 'published.json'].map(f => got(f).then(r => r.json())))
+  const [P, W, L] = await Promise.all(['turns.json?v=2', 'published.json?v=2', 'columns/columns.json?v=1'].map(f => got(f).then(r => r.json())))
+  const pxNode = P.step / P.shrink                     // picture pixels between two kept nodes
+  const mul = P.mul || 1, off = P.off || 0             // the strip lies on a coarser level of the scan, people get full resolution coordinates
+  const full = p => p.map(v => Math.round(v * mul + off))
   const turns = Object.entries(P.turns).map(([t, v]) => ({ t: +t, ...v, W: v.w * 16 / P.shrink, H: v.h * 16 / P.shrink })).sort((a, b) => b.t - a.t)
-  const shown = [...turns].sort((a, b) => a.t % 2 - b.t % 2)                    // where torn edges overlap the strip shows the even turn
   const byNumber = Object.fromEntries(turns.map(v => [v.t, v]))
 
   const dzi = name => ({ Image: { xmlns: 'http://schemas.microsoft.com/deepzoom/2008', Url: name + '_files/', Format: 'jpg', Overlap: '0', TileSize: String(P.tile), Size: { Width: String(P.width), Height: String(P.height) } } })
@@ -40,10 +41,19 @@
     v.label = e
     viewer.addOverlay({ element: e, location: toView(v.x + 6, v.y), placement: OpenSeadragon.Placement.BOTTOM_LEFT, checkResize: false })
   }
+  for (const v of L.columns) {                         // a thin line at the left edge of each column of writing
+    const e = document.createElement('div')
+    e.className = 'col'
+    e.innerHTML = `<span>column ${v.c}</span>`
+    v.line = e
+    const a = toView(v.x + L.margin, L.y), b = toView(v.x + L.margin + v.w, L.y + L.h)
+    viewer.addOverlay({ element: e, location: new OpenSeadragon.Rect(a.x, a.y, b.x - a.x, b.y - a.y) })
+  }
   const steps = [[0.1, '1 mm'], [0.2, '2 mm'], [0.5, '5 mm'], [1, '1 cm'], [2, '2 cm'], [5, '5 cm'], [10, '10 cm'], [20, '20 cm'], [50, '50 cm'], [100, '1 m']]
   const labels = () => {
     const k = scan.viewportToImageZoom(viewer.viewport.getZoom(true))    // screen pixels a picture pixel
     for (const v of turns) v.label.style.visibility = v.W * k > 30 || (v.t % 10 === 0 && v.W * k > 2.6) ? 'visible' : 'hidden'
+    for (const v of L.columns) v.line.style.visibility = $('cols').checked && v.w * k > 46 ? 'visible' : 'hidden'
     const cm = k * 1e4 / P.um, [n, name] = steps.filter(s => s[0] * cm <= 170).pop() || steps[0]
     $('ruler').firstElementChild.style.width = n * cm + 'px'
     $('ruler').lastElementChild.textContent = name
@@ -55,7 +65,7 @@
     delete box[key]
     throw e
   })
-  const coords = t => keep(nodes, t, () => got(`coords/t${String(t).padStart(3, '0')}.bin`).then(r => r.arrayBuffer()).then(b => new Int16Array(b)))
+  const coords = t => keep(nodes, t, () => got(`coords/t${String(t).padStart(3, '0')}.bin?v=2`).then(r => r.arrayBuffer()).then(b => new Int16Array(b)))
   const cols = v => Math.ceil(v.w / 4)
   const rows = v => Math.ceil(v.h / 4)
 
@@ -84,35 +94,57 @@
     }
     return between(around.map(a => between(around.map(b => node(i0 + a, j0 + b)), j - j0, kept, past)), i - i0, kept, past)
   }
-  function place(v, g, x, y) {                         // scan coordinate at a picture pixel
-    const p = sheet(g, (y - v.y) * P.shrink / g.step, (x - v.x) * P.shrink / g.step, true)
-    return p && p.map(Math.round)
-  }
+  const place = (v, g, x, y, past) => sheet(g, (y - v.y) * P.shrink / g.step, (x - v.x) * P.shrink / g.step, past)      // scan coordinate at a picture pixel
 
-  async function find(x, y) {
-    for (const v of shown) {
-      if (x < v.x || x > v.x + v.W || y < v.y || y > v.y + v.H) continue
-      const p = place(v, await grid(v), x, y)
-      if (p) return { v, p, x, y }
+  // At the rim of a hole the kept nodes don't reach a click. From the nearest one the sheet goes on straight, and the finer file says where it really is
+  async function beside(v, x, y) {
+    const g = await grid(v), i = (y - v.y) * P.shrink / g.step, j = (x - v.x) * P.shrink / g.step
+    const node = (a, b) => {
+      const k = 3 * (a * g.n + b)
+      return a >= 0 && b >= 0 && a < g.m && b < g.n && g.c[k] >= 0 ? [g.c[k], g.c[k + 1], g.c[k + 2]] : null
     }
-    return null
+    let a = 0, b = 0, d = Infinity
+    for (let m = Math.floor(i) - 1; m < i + 2; m++) {
+      for (let n = Math.floor(j) - 1; n < j + 2; n++) if (node(m, n) && Math.hypot(m - i, n - j) < d) [a, b, d] = [m, n, Math.hypot(m - i, n - j)]
+    }
+    if (d === Infinity) return null
+    const q = node(a, b), way = (one, other) => [[one, 1], [other, -1]].filter(([n]) => n && apart(n, q) < 1.6 * P.step).map(([n, s]) => n.map((c, k) => s * (c - q[k])))[0] || [0, 0, 0]
+    const down = way(node(a + 1, b), node(a - 1, b)), right = way(node(a, b + 1), node(a, b - 1)), p = q.map((c, k) => c + (i - a) * down[k] + (j - b) * right[k])
+    if (foot(v.t, full(p)[0])) return d < 1 ? { v, p, x, y, mm: d } : null      // the lower part has no finer file
+    const w = await whole(v).catch(() => null), at = w && closest(w, p)
+    if (!w) return d < 1 ? { v, p, x, y, mm: d } : null
+    return at && at.mm < 0.25 ? { v, p: at.p, x, y, mm: at.mm } : null
+  }
+  async function find(x, y, hover) {
+    const there = turns.filter(v => x >= v.x && x <= v.x + v.W && y >= v.y && y <= v.y + v.H)
+    for (const past of hover ? [false, true] : [false]) {
+      for (const v of there) {
+        const p = place(v, await grid(v), x, y, past)
+        if (p) return { v, p, x, y }
+      }
+    }
+    if (hover) return null
+    const near = await Promise.all(there.map(v => beside(v, x, y)))
+    return near.filter(Boolean).sort((a, b) => a.mm - b.mm)[0] || null
   }
 
+  const foot = () => false
   let hover = 0
   new OpenSeadragon.MouseTracker({
     element: viewer.container,
     moveHandler: async e => {
       const q = toImage(viewer.viewport.pointFromPixel(e.position)), me = ++hover
-      const f = await find(q.x, q.y)
+      const f = await find(q.x, q.y, true)
       if (me !== hover) return
-      $('where').textContent = f ? `turn ${f.v.t}   z ${f.p[0]}  y ${f.p[1]}  x ${f.p[2]}` : ''
+      const p = f && full(f.p)
+      $('where').textContent = f ? `${foot(f.v.t, p[0]) ? 'lower part, not turn' : 'turn'} ${f.v.t}   z ${p[0]}  y ${p[1]}  x ${p[2]}` : ''
     }
   }).setTracking(true)
 
-  let pin = null
+  let pin = null, asked = 0
   const link = f => {
-    const u = new URL(location.href)
-    u.hash = `z=${f.p[0]}&y=${f.p[1]}&x=${f.p[2]}&zoom=${viewer.viewport.getZoom().toPrecision(4)}&ink=${$('ink').value}&turn=${f.v.t}`
+    const u = new URL(location.href), p = full(f.p)
+    u.hash = `z=${p[0]}&y=${p[1]}&x=${p[2]}&zoom=${viewer.viewport.getZoom().toPrecision(4)}&ink=${$('ink').value}&turn=${f.v.t}`
     return u.href
   }
   function show(f) {
@@ -120,9 +152,9 @@
     pin = document.createElement('div')
     pin.className = 'pin'
     viewer.addOverlay({ element: pin, location: toView(f.x, f.y), checkResize: false })
-    const mesh = `PHerc0139_t${String(f.v.t).padStart(3, '0')}`
-    const at = f.p.join(', '), [r, c] = f.node || [Math.round((f.y - f.v.y) * P.shrink / 16), Math.round((f.x - f.v.x) * P.shrink / 16)]
-    $('card').innerHTML = `<b>${f.head || `Turn ${f.v.t}`}</b>${(f.lines || []).map(q => `<div>${q}</div>`).join('')}<div>${f.mm > ON ? 'nearest place' : 'scan'} (z, y, x) <code>${at}</code></div><div>mesh <a target="_blank" rel="noopener" href="${REPO}/tree/main/turns/${mesh}">${mesh}</a>, row ${r}, column ${c}</div>`
+    const mesh = `${SCROLL}_${f.mesh || 't' + String(f.v.t).padStart(3, '0')}`
+    const at = full(f.p).join(', '), [r, c] = f.node || [Math.round((f.y - f.v.y) * P.shrink / 16), Math.round((f.x - f.v.x) * P.shrink / 16)], w = columnAt(f.x)
+    $('card').innerHTML = `<b>${f.head || `Turn ${f.v.t}`}</b>${(f.lines || []).map(q => `<div>${q}</div>`).join('')}<div>${f.mm > ON ? 'nearest place' : 'scan'} (z, y, x) <code>${at}</code></div><div>mesh <a target="_blank" rel="noopener" href="${REPO}/tree/main/${f.mesh ? 'second_layers' : 'turns'}/${mesh}">${mesh}</a>, locate.py finds the node</div>${w && !f.mesh ? `<div><a href="columns/#c${w.c}">column ${w.c}</a>, ${((f.x - w.x - L.margin) * P.um / 1e4).toFixed(1)} cm from its left edge</div>` : ''}`
     for (const [name, text] of [['Copy coordinate', at], ['Copy link', link(f)]]) {
       const b = document.createElement('button')
       b.textContent = name
@@ -134,9 +166,14 @@
   }
   viewer.addHandler('canvas-click', async e => {
     if (!e.quick) return
-    const q = toImage(viewer.viewport.pointFromPixel(e.position)), f = await find(q.x, q.y)
-    if (f) show(f)
-    else $('card').hidden = true
+    const q = toImage(viewer.viewport.pointFromPixel(e.position)), me = ++asked, f = await find(q.x, q.y)
+    if (me !== asked) return
+    if (!f) return $('card').hidden = true
+    show(f)
+    if (foot(f.v.t, full(f.p)[0])) return
+    const g = await whole(f.v).catch(() => null), b = g && closest(g, f.p)      // the finer file has the exact node and its mark
+    if (me !== asked || !b || b.mm > 0.3) return
+    show({ ...f, node: [Math.round(b.i), Math.round(b.j)], lines: g.mark[Math.round(b.i) * g.n + Math.round(b.j)] === 4 ? ['The number of the turn may be wrong here.'] : [] })
   })
 
   let timer
@@ -149,8 +186,9 @@
 
   const toTurn = t => {
     const v = byNumber[t]
-    if (!v) return note(`There are turns 1 to ${turns[0].t}`)
+    if (!v) return note(`There are turns ${turns[turns.length - 1].t} to ${turns[0].t}`)
     viewer.viewport.fitBounds(scan.imageToViewportRectangle(v.x - 40, v.y - 260, v.W + 80, v.H + 330))
+    history.replaceState(null, '', '#turn=' + t)
   }
   const ON = 0.08, VOXEL = P.um / P.shrink / 1000      // mm. Nearer than ON a place is on the sheet, the next sheet is 0.1 to 0.2 mm away
   function closest(g, p) {                             // the closest node of a grid, then the closest place between the nodes around it
@@ -214,7 +252,7 @@
     return h[0] === 0x1f && h[1] === 0x8b ? new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : b      // some servers unpack it on the way
   }
   let patches = null, wholes = {}
-  const whole = v => keep(wholes, v.t, () => unzip(`fine/t${String(v.t).padStart(3, '0')}.bin.gz`).then(b => {
+  const whole = v => keep(wholes, v.name || v.t, () => unzip(`fine/${v.name || 't' + String(v.t).padStart(3, '0')}.bin.gz?v=2`).then(b => {
     if (!b) return null
     const [m, n] = new Uint16Array(b, 0, 2), u = new Uint8Array(b, 4), s = m * n, c = new Int16Array(3 * s)
     for (let q = 0; q < 3; q++) {                      // z, y and x as second differences, the low bytes, then the high ones
@@ -226,16 +264,19 @@
     for (let k = 0; k < s; k++) if (!u[6 * s + k]) c[3 * k] = -1
     return { c, n, m, step: 16, mark: u.slice(6 * s) }      // the mark of every node, 0 where there is none, 4 where the count is in doubt
   }))
+  const disc = (b, k, p) => {                          // no place of the patch at k is nearer than that
+    const z = p[0] - b[k + 1], y = p[1] - b[k + 2], x = p[2] - b[k + 3], up = Math.abs(z * b[k + 4] + y * b[k + 5] + x * b[k + 6]) / 32000
+    return Math.hypot(Math.max(0, up - b[k + 7]), Math.max(0, Math.sqrt(Math.max(0, z * z + y * y + x * x - up * up)) - b[k + 8]))
+  }
   async function exact(p) {                            // the same as nearest, on every node. Null on a page without the finer files
-    const b = await (patches ||= unzip('fine/patches.bin.gz').then(q => q && new Int16Array(q)).catch(e => {
+    const b = await (patches ||= unzip('fine/patches.bin.gz?v=2').then(q => q && new Int16Array(q)).catch(e => {
       patches = null
       throw e
     }))
     if (!b) return null
     const least = new Map(), near = []
     for (let k = 0; k < b.length; k += 9) {            // turn, middle, normal times 32000, half thickness, half width
-      const z = p[0] - b[k + 1], y = p[1] - b[k + 2], x = p[2] - b[k + 3], up = Math.abs(z * b[k + 4] + y * b[k + 5] + x * b[k + 6]) / 32000
-      const far = Math.hypot(Math.max(0, up - b[k + 7]), Math.max(0, Math.sqrt(Math.max(0, z * z + y * y + x * x - up * up)) - b[k + 8]))
+      const far = disc(b, k, p)
       if (!(least.get(b[k]) <= far)) least.set(b[k], far)
     }
     if (Object.keys(wholes).length > 20) wholes = {}   // a big turn takes 8 MB of memory
@@ -251,11 +292,17 @@
     return near
   }
   const doubts = got('doubt.json').then(r => r.ok ? r.json() : null).catch(() => null)
+  async function onTurn(p, v) {                        // the nearest place of one turn on every node, null without its finer file
+    const g = v.name.length > 4 ? null : await whole(v), q = g && closest(g, p)
+    if (!q) return null
+    const node = [Math.round(q.i), Math.round(q.j)], mark = g.mark[node[0] * g.n + node[1]]
+    return [{ v, ...q, ...onStrip(v, { step: 16 }, q), node, mark, doubt: mark === 4 }]
+  }
   async function doubtful(f) {                         // is the node orange in the picture of the doubtful places, one pixel to a node. The finer files have the mark itself
     if (f.doubt !== undefined) return f.doubt
     const C = await doubts
     if (!C) return false
-    const x = Math.round(f.x * C.scale), y = Math.round(f.y * C.scale), r = await got(`doubt/${Math.floor(x / C.part)}.png`)
+    const x = Math.round(f.x * C.scale), y = Math.round(f.y * C.scale), r = await got(`doubt/${Math.floor(x / C.part)}.png?v=2`)
     if (!r.ok) return false
     const g = document.createElement('canvas').getContext('2d')
     g.drawImage(await createImageBitmap(await r.blob(), x % C.part, y, 1, 1), 0, 0)
@@ -263,53 +310,83 @@
     return there > 0 && red > 240 && green > 80 && green < 140
   }
   const other = v => `turn ${v.t}`
-  function words(f, g, sure, doubt) {                  // the answer as one line, and the same for the card
+  function words(f, g, sure, doubt, low) {                   // the answer as one line, and the same for the card
     const far = q => `${sure ? '' : 'about '}${q.toFixed(2)} mm`, lines = [], wide = `${f.mm.toFixed(f.mm < 1 ? 2 : 1)} mm`
-    if (f.mm >= 0.6) return { note: `The nearest sheet, ${other(f.v)}, is ${wide} away`, head: `The nearest sheet is ${other(f.v)}`, lines: [`It is ${wide} away.`] }
+    if (f.mm >= 0.6) return { note: `The nearest sheet, ${other(f.v)}, is ${wide} away${low ? ', but in this lower part of the scroll the number is wrong' : ''}`, head: `The nearest sheet is ${other(f.v)}`, lines: [`It is ${wide} away.`] }
     const on = f.mm <= ON, head = on ? `Turn ${f.v.t}` : 'On none of my turns', away = `The nearest is ${other(f.v)}, ${far(f.mm)} away`
     const next = !g || g.mm - f.mm >= ON ? '' : other(g.v) + (g.mm - f.mm < 0.005 ? ' is just as near' : ` is only ${far(g.mm - f.mm)} further`)
     if (!on) lines.push(`${away}.`)
     if (next) lines.push(`${next[0].toUpperCase()}${next.slice(1)}.`)
-    if (doubt) lines.push('The number is in doubt here.')
-    if (!sure) lines.push('locate.py in the repository is exact.')
-    return { note: (on ? head + (next && `, ${next}`) : `${head}. ${away}`) + (doubt ? ', the number is in doubt here' : '') + (!sure ? '. locate.py in the repository is exact' : ''), head, lines }
+    if (doubt) lines.push('The number of the turn may be wrong here.')
+    if (!sure && !low) lines.push('locate.py in the repository is exact.')
+    return { note: (on ? head + (next && `, ${next}`) : `${head}. ${away}`) + (low ? ', but in this lower part of the scroll the number is wrong' : '') + (doubt ? ', the number may be wrong here' : '') + (!sure && !low ? '. locate.py in the repository is exact' : ''), head, lines }
   }
-  let asked = 0
   const lost = () => note("The files for that place didn't load. Try it again")
+  let smaller = null
+  async function piece(p) {                            // the second layer a place lies on. They are smaller pieces with the number of a turn and not on the strip
+    const [L, B] = await (smaller ||= Promise.all([got('second.json').then(r => r.ok ? r.json() : []), unzip('fine/patches2.bin.gz').then(q => new Int16Array(q || 0))]).catch(e => {
+      smaller = null
+      throw e
+    })), there = new Set()
+    for (let k = 0; k < B.length; k += 9) if (disc(B, k, p) * VOXEL <= ON) there.add(L[B[k]])
+    let best = null
+    for (const v of there) {
+      const g = await whole(v), b = g && closest(g, p)
+      if (b && b.mm <= ON && (!best || b.mm < best.mm)) best = { v, ...b, mark: g.mark[Math.round(b.i) * g.n + Math.round(b.j)] }
+    }
+    return best
+  }
   async function toPoint(z, y, x, zoom, turn, order, rough) {
-    const me = ++asked, p = [z, y, x]
+    const me = ++asked, p = [z, y, x].map(v => (v - off) / mul)
     if (!turns.some(v => high(v, p))) return note('No sheet at that height')
     note('Looking for that place')
-    let near = byNumber[turn] ? await nearest(p, [byNumber[turn]]) : [], sure = near.length > 0 && near[0].mm <= ON      // a link names its turn
-    if (rough && !sure && near.length && near[0].mm < 1.5) return toPoint(...near[0].p, zoom, turn)      // a rough place of that turn
+    let near = byNumber[turn] ? !foot(turn, z) && await onTurn(p, byNumber[turn]).catch(() => null) || await nearest(p, [byNumber[turn]]) : [], sure = near.length > 0 && near[0].mm <= ON      // a link names its turn
+    if (rough && !sure && near.length && near[0].mm < 1.5) return toPoint(...full(near[0].p), zoom, turn)      // a rough place of that turn
     if (!sure) {
-      near = await exact(p).catch(() => null)
-      sure = !!near
-      near = near || await nearest(p, turns)
+      const strip = foot(turns[0].t, z) ? await nearest(p, turns) : null       // the lower part is only on the strip, the meshes end above it
+      near = strip && foot(strip[0].v.t, z) ? strip : await exact(p).catch(() => null)
+      sure = !!near && near !== strip
+      near = near || strip || await nearest(p, turns)
     }
-    const [f, g] = near, said = words(f, g, sure, await doubtful(f).catch(() => false))
+    const [f, g] = near, low = foot(f.v.t, z), said = words(f, g, sure, !low && await doubtful(f).catch(() => false), low)
+    const s = f.mm > 0.005 || low ? await piece(p).catch(() => null) : null
     if (me !== asked) return
+    if (s && (low || s.mm < f.mm - 0.005)) {
+      const name = s.v.name.replace(/^t0*/, '')
+      Object.assign(said, { note: `On second layer ${name}, a smaller piece with the number of turn ${s.v.t}. It isn't on this strip`, head: `Second layer ${name}`, lines: [`A smaller piece with the number of turn ${s.v.t}. It's in the files and not on this strip, the pin is on turn ${f.v.t}, ${f.mm.toFixed(2)} mm away.`] })
+      if (s.mark === 4) said.lines.push('The number of the turn may be wrong here.')
+      Object.assign(said, { p: s.p, mm: s.mm, node: [Math.round(s.i), Math.round(s.j)], mesh: s.v.name })
+    }
     if (f.mm <= ON && f.mark === 2) said.lines.push('The sheet has a hole here, the surface only bridges it.')
     if (f.mm <= ON && f.mark === 3) said.lines.push('The sheet is stretched here on the flat picture.')
     viewer.viewport.zoomTo(zoom || scan.imageToViewportZoom(1), null, true)
     viewer.viewport.panTo(toView(f.x, f.y), true)
-    show({ ...f, ...said, p: f.p.map(Math.round) })
+    show({ ...f, ...said })
     note(order ? `Read as ${order}. ${said.note}` : said.note)
   }
+  const columnAt = x => L.columns.find(v => x >= v.x && x < v.x + v.w)
+  function toColumn(c) {
+    const v = L.columns.find(q => q.c === c)
+    if (!v) return note(`There are columns 1 to ${L.columns.length}`)
+    viewer.viewport.fitBounds(scan.imageToViewportRectangle(v.x, L.y, v.w, L.h))
+    history.replaceState(null, '', '#col=' + c)
+    note(`Column ${c}, turn ${v.turns.join(', ')}`)
+  }
   async function typed(n) {                            // the page asks for z y x, VC3D shows x y z. Inside a scroll both can lie near a sheet, so the other reading is always offered
-    const back = [...n].reverse(), far = async q => {
-      const p = q
-      if (!turns.some(v => high(v, p))) return 99
+    const back = [...n].reverse(), at = async q => {
+      const p = q.map(v => (v - off) / mul)
+      if (!turns.some(v => high(v, p))) return { mm: 99 }
       const near = await exact(p).catch(() => null) || await nearest(p, turns)
-      return near.length ? near[0].mm : 99
+      return near.length ? near[0] : { mm: 99 }
     }
     note('Looking for that place')
-    const mine = ++asked, turned = await far(n) > 1 && await far(back) < 0.3
+    const mine = ++asked, here = await at(n), there = n[0] === n[2] ? { mm: 99 } : await at(back), turned = here.mm > 1 && there.mm < 0.3, both = there.mm <= 1
     if (mine !== asked) return
-    await toPoint(...(turned ? back : n), 0, 0, turned ? 'x y z' : '')
-    if (mine + 1 !== asked || n[0] === n[2] || $('card').hidden || !turned && await far(back).catch(() => 99) > 1 || mine + 1 !== asked) return
-    const line = document.createElement('div'), b = document.createElement('button'), [now, then, q] = turned ? ['x y z', 'z y x', n] : ['z y x', 'x y z', back]
-    line.textContent = `Read as ${now}. ${turned ? 'In the order of this page' : 'In the order of VC3D'} it's another place.`
+    await toPoint(...(turned ? back : n), 0, 0, turned ? 'x y z' : both ? 'z y x' : '')
+    if (mine + 1 !== asked || $('card').hidden || !turned && !both) return
+    const line = document.createElement('div'), b = document.createElement('button'), [now, then, q, two] = turned ? ['x y z', 'z y x', n, here] : ['z y x', 'x y z', back, there]
+    line.textContent = `Read as ${now}. As ${then}${turned ? '' : ', the order of VC3D,'} it's ${two.mm <= ON ? foot(two.v.t, full(two.p)[0]) ? 'in the lower part, where the numbers are wrong' : `on turn ${two.v.t}` : two.mm <= 1 ? 'on none of my turns' : 'far from every turn'}.`
+    if (!turned && here.mm > ON && two.mm <= ON && !foot(two.v.t, full(two.p)[0])) note(`${$('note').textContent}. As ${then} it's on turn ${two.v.t}`)
     b.textContent = `Read it as ${then}`
     b.onclick = () => toPoint(...q, 0, 0, then).catch(lost)
     line.className = 'order'
@@ -323,10 +400,12 @@
   }
   $('tools').addEventListener('submit', e => {
     e.preventDefault()
-    const n = threeNumbers($('goto').value)
+    const s = $('goto').value.trim(), col = s.match(/^(c(?:ol(?:umn)?)?\.?)?\s*([-\u2212])?\s*(\d{1,3})$/i)      // c12, column 12, -12
+    if (col && (col[1] || col[2])) return toColumn(+col[3])
+    const n = threeNumbers(s)
     if (n.length === 1) toTurn(n[0])
     else if (n.length === 3) typed(n).catch(lost)
-    else note('A turn number, or z y x')
+    else note('A turn number, a column like c12, or z y x')
   })
 
   const layers = () => {
@@ -343,19 +422,17 @@
       covers[dir] = []
       for (let i = 0; i < C.parts; i++) {
         const w = Math.min(C.part, C.width - i * C.part)
-        covers[dir].push(await new Promise(ok => viewer.addSimpleImage({ url: `${dir}/${i}.png`, x: i * C.part / C.scale / P.width, y: 0, width: w / C.scale / P.width, success: e => ok(e.item), error: () => ok(null) })))
+        covers[dir].push(await new Promise(ok => viewer.addSimpleImage({ url: `${dir}/${i}.png?v=2`, x: i * C.part / C.scale / P.width, y: 0, width: w / C.scale / P.width, success: e => ok(e.item), error: () => ok(null) })))
       }
     }
     covers[dir].forEach(b => b && b.setOpacity($(box).checked ? 1 : 0))
   }
   $('pub').addEventListener('change', () => cover('pub', 'published', W))
+  $('cols').addEventListener('change', labels)
   doubts.then(C => {
     if (!C) return
     $('doubt').parentElement.hidden = false
-    $('doubt').addEventListener('change', () => {
-      $('key').hidden = !$('doubt').checked
-      cover('doubt', 'doubt', C)
-    })
+    $('doubt').addEventListener('change', () => { cover('doubt', 'doubt', C); $('key').hidden = !$('doubt').checked })
   })
 
   const walk = by => {
@@ -376,22 +453,29 @@
   $('about-open').onclick = () => { $('about').hidden = false }
   $('about-close').onclick = () => { $('about').hidden = true }
   $('about').onclick = e => { if (e.target === $('about')) $('about').hidden = true }
-  $('sub').textContent = `first pass, not finished: 15 % of the papyrus missing, ${turns.length} turns, version 1.1`
+  $('sub').textContent = `not finished: ${turns.length} turns, ${L.columns.length} columns, version 1.2`
 
   const h = new URLSearchParams(location.hash.slice(1))
   if (h.has('ink')) { $('ink').value = h.get('ink'); layers() }
-  if (h.has('z')) toPoint(+h.get('z'), +h.get('y'), +h.get('x'), +h.get('zoom') || 0, +h.get('turn') || 0, '', h.has('about')).catch(lost)
+  if (h.has('col') || /^#c?\d+$/.test(location.hash)) toColumn(+(h.get('col') || location.hash.replace(/\D/g, '')))
+  else if (h.has('z')) toPoint(+h.get('z'), +h.get('y'), +h.get('x'), +h.get('zoom') || 0, +h.get('turn') || 0, '', h.has('about')).catch(lost)
   else if (h.has('turn')) toTurn(+h.get('turn'))
   else {                                               // open on the whole strip, then fly down to a page of text
-    const v = viewer.viewport, s = [v.zoomSpring, v.centerSpringX, v.centerSpringY], w = START
+    const v = viewer.viewport, s = [v.zoomSpring, v.centerSpringX, v.centerSpringY], o = L.columns.find(q => q.c === L.open), w = [o.x - 200, L.y - 160, 4.2 * o.w, L.h + 320]
     v.goHome(true)
     setTimeout(() => {
       s.forEach(q => { q.animationTime = 3.2 })
-      const k = Math.min(w[2], w[3] * v.getAspectRatio())      // on a narrow screen less of the length, so that the height fills it
-      v.fitBounds(scan.imageToViewportRectangle(w[0] + (w[2] - k) / 2, w[1], k, w[3]))
+      v.fitBounds(scan.imageToViewportRectangle(w[0], w[1], w[2], w[3]))
       setTimeout(() => s.forEach(q => { q.animationTime = 0.6 }), 3300)
     }, 1300)
   }
   labels()
   window.viewer = viewer
+  // an address typed while the page is open
+  addEventListener('hashchange', () => {
+    const q = new URLSearchParams(location.hash.slice(1)), m = /^#c?(\d+)$/.exec(location.hash)
+    if (m || q.has('col')) toColumn(m ? +m[1] : +q.get('col'))
+    else if (q.has('z')) toPoint(+q.get('z'), +q.get('y'), +q.get('x'), +q.get('zoom') || 0, +q.get('turn') || 0, '', false).catch(lost)
+    else if (q.has('turn')) toTurn(+q.get('turn'))
+  })
 })()
