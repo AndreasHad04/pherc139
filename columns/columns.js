@@ -12,7 +12,7 @@
   const nav = $('pages');
   N.forEach(q => { const a = document.createElement('a'); a.href = '#c' + q.c; a.innerHTML = `<span>${q.c}</span>`; a.title = `Column ${q.c}`; if (q.poor) a.className = 'poor'; nav.append(a); });
   // the small picture of the open column stands there until the first tile is drawn, the other small ones come after it, the nearest first
-  const small = q => `url(small/c${String(q.c).padStart(3, '0')}.jpg?v=1)`, pics = () => [...N.keys()].sort((i, k) => Math.abs(i - at) - Math.abs(k - at)).forEach((i, k) => setTimeout(() => { nav.children[i].style.backgroundImage = small(N[i]); }, 12 * k));
+  const small = q => `url(small/c${String(q.c).padStart(3, '0')}.jpg?v=2)`, pics = () => [...N.keys()].sort((i, k) => Math.abs(i - at) - Math.abs(k - at)).forEach((i, k) => setTimeout(() => { nav.children[i].style.backgroundImage = small(N[i]); }, 12 * k));
   let drawn = 0; const first = () => { if (drawn++) return; $('view').style.background = ''; pics(); }; view.addOnceHandler('tile-drawn', () => setTimeout(first, 250)); setTimeout(first, 6000);
   const look = () => { ink.setOpacity($('scan').checked ? $('ink').value / 100 : 1); scan.setOpacity($('scan').checked ? 1 : 0); document.body.classList.toggle('white', !$('scan').checked); };
   function rule() { const px = scan.viewportToImageZoom(view.viewport.getZoom(true)) * MM, s = [1, 2, 5, 10, 20, 50].find(v => v * px > 60) || 50; $('ruler').firstElementChild.style.width = s * px + 'px'; $('ruler').lastElementChild.textContent = s < 10 ? `${s} mm` : `${s / 10} cm`; }
