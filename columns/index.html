@@ -10,8 +10,20 @@
 <meta property="og:image" content="https://andreashad04.github.io/pherc139/columns/cover.jpg">
 <meta property="og:url" content="https://andreashad04.github.io/pherc139/columns/">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="../style.css?v=2">
-<link rel="stylesheet" href="columns.css?v=1">
+<script>
+// when the style or the programs don't come over a bad line the page is asked for again, four times
+let missing = false
+function lost() {
+  if (missing) return
+  missing = true
+  const n = +(sessionStorage.lost || 0)
+  sessionStorage.lost = n + 1
+  if (n < 4) setTimeout(() => location.reload(), 500 * 2 ** n)
+}
+addEventListener('load', () => missing || sessionStorage.removeItem('lost'))
+</script>
+<link rel="stylesheet" href="../style.css?v=2" onerror="lost()">
+<link rel="stylesheet" href="columns.css?v=1" onerror="lost()">
 </head>
 <body class="pages">
 <header>
@@ -45,7 +57,8 @@
     <p class="small">Scan: Vesuvius Challenge and EduceLab. Winding model v3: Vesuvius Challenge team. Ink models: Vesuvius Challenge team (ink_canonical_2um), Reader V3, KALAMOS S, which started from Studio by Priyank Aranke. Zoom: OpenSeadragon.</p>
   </div>
 </section>
-<script src="../openseadragon.min.js"></script>
-<script src="columns.js?v=2"></script>
+<script src="../openseadragon.min.js" onerror="lost()"></script>
+<script src="../again.js?v=9f3d45" onerror="lost()"></script>
+<script src="columns.js?v=2" onerror="lost()"></script>
 </body>
 </html>
